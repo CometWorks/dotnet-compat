@@ -49,6 +49,17 @@ dotnet run -c Release --project tests/string-hash-collision -- vanilla
 dotnet run -c Release --project tests/string-hash-collision -- patched
 ```
 
+`tests/mod-string-hash` checks that mods and PB scripts get the string hash codes of .NET
+Framework 4.8 (SE-2178). It compiles a mod-like source with the game's Roslyn, the way the game
+compiles mods, and compares `string.GetHashCode`, `StringComparer.Ordinal`/`OrdinalIgnoreCase` and
+`EqualityComparer<string>.Default` with the .NET 4.8 values. `vanilla` skips the rewriter and
+expects .NET 10's random values, `patched` expects the .NET 4.8 ones:
+
+```
+dotnet run -c Release --project tests/mod-string-hash -- vanilla
+dotnet run -c Release --project tests/mod-string-hash -- patched
+```
+
 ## Credits
 
 - `SpaceGT` for his contribution in fixing a lot of issues with the .NET 10 port, especially mod support. 
