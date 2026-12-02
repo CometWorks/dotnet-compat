@@ -16,6 +16,11 @@ internal static class CompilationRewriter
 {
     public static CSharpCompilation Rewrite(CSharpCompilation compilation, MyApiTarget target)
     {
+        if (target != MyApiTarget.Mod && target != MyApiTarget.Ingame)
+            return compilation;
+
+        compilation = StringHashRewriter.Rewrite(compilation);
+
         if (
             target != MyApiTarget.Mod
             || !compilation.GetDiagnostics().Any(d => d.Severity == DiagnosticSeverity.Error)
