@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Reflection;
+using System.Reflection.Emit;
 using System.Runtime.CompilerServices;
 using HarmonyLib;
 using Mono.Cecil.Cil;
@@ -41,20 +42,28 @@ public static class Hashing
         return code.HashInstructions().CombineHashCodes();
     }
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    // Labels are hashed by the order they first appear in, not by their id. Harmony numbers
+    // labels per patch run, so another plugin's prefix or postfix on the same method shifts
+    // every id and would change the hash of unchanged code.
     public static IEnumerable<int> HashInstructions(this IEnumerable<CodeInstruction> instructions)
     {
+        var labels = new Dictionary<Label, int>();
+        int Ordinal(Label label) =>
+            labels.TryGetValue(label, out var i) ? i : labels[label] = labels.Count;
+
         foreach (var instruction in instructions)
         {
             yield return instruction.opcode.GetHashCode();
 
             if (instruction.operand is string s)
                 yield return s.Hash();
+            else if (instruction.operand is Label target)
+                yield return Ordinal(target);
             else if (instruction.operand != null && instruction.operand.GetType().IsValueType)
                 yield return instruction.operand.GetHashCode();
 
             foreach (var label in instruction.labels)
-                yield return label.GetHashCode();
+                yield return Ordinal(label);
         }
     }
 

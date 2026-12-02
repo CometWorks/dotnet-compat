@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>14</LangVersion>
+    <Nullable>disable</Nullable>
+    <PlatformTarget>x64</PlatformTarget>
+    <RootNamespace>CodeHashTests</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Standalone harness: not part of DotNetCompat.sln. The Directory.Build.props next to
+         this file shadows the repository root's, keeping the plugin's game path detection
+         out of the test build. -->
+    <ImportDirectoryBuildTargets>false</ImportDirectoryBuildTargets>
+    <!-- Folder containing the game's Sandbox.Game.dll, override with -p:Bin64=... -->
+    <Bin64 Condition="'$(Bin64)' == ''"
+      >$(HOME)/.steam/steam/steamapps/common/SpaceEngineers/Bin64</Bin64>
+    <PublicizerRuntimeStrategies>Unsafe;IgnoresAccessChecksTo</PublicizerRuntimeStrategies>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Lib.Harmony" Version="2.4.2" />
+    <PackageReference Include="Mono.Cecil" Version="0.11.6" />
+    <PackageReference Include="Krafs.Publicizer" Version="2.3.0">
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <Publicize Include="Sandbox.Game" />
+    <Publicize Include="VRage.Audio" />
+    <Publicize Include="VRage.Platform.Windows" />
+    <Reference Include="$(Bin64)/Sandbox.Game.dll" Private="false" />
+    <Reference Include="$(Bin64)/Sandbox.Graphics.dll" Private="false" />
+    <Reference Include="$(Bin64)/VRage.dll" Private="false" />
+    <Reference Include="$(Bin64)/VRage.Library.dll" Private="false" />
+    <Reference Include="$(Bin64)/VRage.Math.dll" Private="false" />
+    <Reference Include="$(Bin64)/VRage.Audio.dll" Private="false" />
+    <Reference Include="$(Bin64)/VRage.Platform.Windows.dll" Private="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The code under test, compiled verbatim from the plugin sources. -->
+    <Compile Include="../../ClientPlugin/Patches/Miscellaneous/MyGuiScreenMainMenuBasePatch.cs" Link="MyGuiScreenMainMenuBasePatch.cs" />
+    <Compile Include="../../ClientPlugin/Patches/Audio/MyPlatformAudioPatch.cs" Link="MyPlatformAudioPatch.cs" />
+    <Compile Include="../../ClientPlugin/Patches/Audio/MyXAudio2Patch.cs" Link="MyXAudio2Patch.cs" />
+    <Compile Include="../../Shared/Patches/CrashReporting/MyInitializerPatch.cs" Link="MyInitializerPatch.cs" />
+    <Compile Include="../../Shared/Tools/Hashing.cs" Link="Hashing.cs" />
+    <Compile Include="../../Shared/Tools/PatchCategoryHelpers.cs" Link="PatchCategoryHelpers.cs" />
+    <Compile Include="../../Shared/Tools/TranspilerHelpers.cs" Link="TranspilerHelpers.cs" />
+    <Compile Include="Program.cs" />
+  </ItemGroup>
+</Project>

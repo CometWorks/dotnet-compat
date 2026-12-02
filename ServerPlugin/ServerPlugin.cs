@@ -1,14 +1,15 @@
 using HarmonyLib;
 using Microsoft.CodeAnalysis.CSharp;
 using ServerPlugin.Rewriter;
+using Shared.Tools;
 using VRage.Plugins;
 using VRage.Scripting;
 // Define assembly version when compiled by Magnetar
 #if !LOCAL_BUILD
 using System.Reflection;
 
-[assembly: AssemblyVersion("10.0.8.0")]
-[assembly: AssemblyFileVersion("10.0.8.0")]
+[assembly: AssemblyVersion("10.0.9.0")]
+[assembly: AssemblyFileVersion("10.0.9.0")]
 
 #endif
 
@@ -32,7 +33,7 @@ public class Plugin : IPlugin
         // from Preloader.Finish before the game starts. "Init" is for patches
         // that need a running game instance.
         var harmony = new Harmony("DotNetCompat");
-        harmony.PatchCategory("Init");
+        harmony.PatchCategoryEach(typeof(Plugin).Assembly, "Init");
     }
 
     public void Dispose() { }

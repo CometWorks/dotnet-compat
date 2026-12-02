@@ -7,6 +7,7 @@ using Shared.Patches.ImageProcessing;
 using Shared.Patches.Miscellaneous;
 using Shared.Patches.NullSafety;
 using Shared.Patches.Serialization;
+using Shared.Tools;
 
 // Pulsar requires Preloader in the global namespace.
 
@@ -136,7 +137,7 @@ public static class Preloader
         Harmony.DEBUG = true;
 #endif
         var harmony = new Harmony("DotNetCompat");
-        harmony.PatchCategory("Finish");
+        harmony.PatchCategoryEach(typeof(Preloader).Assembly, "Finish");
     }
 
     private static void PrewarmDirectoryEnumerationStubs()
