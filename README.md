@@ -60,6 +60,16 @@ dotnet run -c Release --project tests/mod-string-hash -- vanilla
 dotnet run -c Release --project tests/mod-string-hash -- patched
 ```
 
+`tests/whitelist-parity` checks that the plugin's copy of the game's default script whitelist
+(`MySpaceGameDefaultIlCheckerPatch`) still has every type and member the game's own
+`AllowDefaultNamespaces` whitelists. A missing entry blocks mods on .NET 10 only, like `TypeCode`
+did after 1.211 (DIS-0171). Run it after every game update, on a built plugin:
+
+```
+dotnet run -c Release --project tests/whitelist-parity -- <Bin64> ClientPlugin/bin/Release/net10.0/DotNetCompat.dll
+dotnet run -c Release --project tests/whitelist-parity -- <DS64> ServerPlugin/bin/Release/net10.0/DotNetCompat.dll
+```
+
 ## Credits
 
 - `SpaceGT` for his contribution in fixing a lot of issues with the .NET 10 port, especially mod support. 

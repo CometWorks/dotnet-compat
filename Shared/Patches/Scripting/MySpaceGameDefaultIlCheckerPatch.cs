@@ -78,6 +78,7 @@ public static class MySpaceGameDefaultIlCheckerPatch
         handle.AllowTypes(
             MyWhitelistTarget.ModApi,
             typeof(TraceEventType),
+            typeof(TypeCode),
             typeof(AssemblyProductAttribute),
             typeof(AssemblyDescriptionAttribute),
             typeof(AssemblyConfigurationAttribute),
