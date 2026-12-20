@@ -29,7 +29,6 @@ Console.WriteLine("PASS .NET roll-forward compatibility");
 [MethodImpl(MethodImplOptions.NoInlining)]
 static void Run()
 {
-    var net11 = Environment.Version.Major >= 11;
     var harmony = new Harmony("DotNetCompat.Net11Tests");
     var invocationList = AccessTools.Method(typeof(System.DelegateExtensions), "GetInvocationList");
     var loadBrush = AccessTools.Method(
@@ -38,21 +37,15 @@ static void Run()
     );
     var debugDraw = AccessTools.Method(typeof(MyDebugRenderComponentTerminal), "DebugDraw");
 
-    // The patches must be disabled when the process runs on .NET 10.
+    // The patches must apply on both .NET 10 and .NET 11.
     harmony.CreateClassProcessor(typeof(DelegateExtensionsPatch)).Patch();
     harmony.CreateClassProcessor(typeof(MySessionComponentVoxelHandPatch)).Patch();
     harmony.CreateClassProcessor(typeof(MyDebugRenderComponentTerminalPatch)).Patch();
+    Check(Harmony.GetPatchInfo(invocationList)?.Prefixes.Count > 0, "delegate patch registered");
+    Check(Harmony.GetPatchInfo(loadBrush)?.Transpilers.Count > 0, "voxel hand patch registered");
     Check(
-        (Harmony.GetPatchInfo(invocationList)?.Prefixes.Count > 0) == net11,
-        "delegate runtime guard"
-    );
-    Check(
-        (Harmony.GetPatchInfo(loadBrush)?.Transpilers.Count > 0) == net11,
-        "voxel hand runtime guard"
-    );
-    Check(
-        (Harmony.GetPatchInfo(debugDraw)?.Transpilers.Count > 0) == net11,
-        "debug terminal label runtime guard"
+        Harmony.GetPatchInfo(debugDraw)?.Transpilers.Count > 0,
+        "debug terminal label patch registered"
     );
 
     Action first = () => { };
@@ -64,6 +57,12 @@ static void Run()
         callbacks.SequenceEqual(new Delegate[] { second, first, first, second, first }),
         "invocation order, duplicates and append behavior"
     );
+    try
+    {
+        invocationList.Invoke(null, new object[] { null, callbacks });
+        throw new InvalidOperationException("null delegate should be rejected");
+    }
+    catch (TargetInvocationException e) when (e.InnerException is TargetException) { }
 
     // Execute the conversion from the actual game's patched IL without setting
     // up the voxel-hand UI or loading a world. The final increment belongs to

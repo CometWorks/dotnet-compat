@@ -12,9 +12,6 @@ namespace ClientPlugin.Patches.Miscellaneous;
 [HarmonyPatch(typeof(MySessionComponentVoxelHand), "LoadSavedBrushSettings")]
 public static class MySessionComponentVoxelHandPatch
 {
-    [HarmonyPrepare]
-    private static bool Prepare() => Environment.Version.Major >= 11;
-
     [HarmonyTranspiler]
     private static IEnumerable<CodeInstruction> LoadSavedBrushSettingsTranspiler(
         IEnumerable<CodeInstruction> instructions

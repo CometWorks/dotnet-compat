@@ -15,9 +15,6 @@ namespace ClientPlugin.Patches.Miscellaneous;
 )]
 public static class MyDebugRenderComponentTerminalPatch
 {
-    [HarmonyPrepare]
-    private static bool Prepare() => Environment.Version.Major >= 11;
-
     [HarmonyTranspiler]
     private static IEnumerable<CodeInstruction> DebugDrawTranspiler(
         IEnumerable<CodeInstruction> instructions

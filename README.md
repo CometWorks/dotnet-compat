@@ -31,8 +31,8 @@ UI / audio / render-only patches are skipped on the server.
 
 ### Experimental .NET 11 roll-forward
 
-Both plugins still target `net10.0`. The .NET 11 compatibility patches are enabled only
-when running on .NET 11 or later. To select .NET 11 with both runtimes installed, set
+Both plugins still target `net10.0`. The delegate and numeric conversion fixes apply on
+both .NET 10 and .NET 11. To select .NET 11 with both runtimes installed, set
 `DOTNET_ROLL_FORWARD=LatestMajor` before launching if .NET 11 is the newest installed runtime.
 
 The loader must supply a Harmony build that supports CoreCLR 11. Harmony 2.4.2 rejects
@@ -81,8 +81,8 @@ dotnet run -c Release --project tests/whitelist-parity -- <DS64> ServerPlugin/bi
 ```
 
 `tests/net11-roll-forward` checks delegate invocation list enumeration, voxel-hand material
-restoration and terminal debug labels against the installed game's methods. It also checks that the patches are
-disabled on .NET 10. Set `Bin64` to the game binary directory. If both runtimes are installed
+restoration and terminal debug labels against the installed game's methods on both runtimes.
+Set `Bin64` to the game binary directory. If both runtimes are installed
 and no higher runtime is available:
 
 ```sh
