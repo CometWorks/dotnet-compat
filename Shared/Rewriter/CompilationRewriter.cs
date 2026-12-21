@@ -20,15 +20,20 @@ internal static class CompilationRewriter
         if (target != MyApiTarget.Mod && target != MyApiTarget.Ingame)
             return compilation;
 
-        compilation = RewriteTrees(compilation, model => new NarrowingCastRewriter(model));
         compilation = StringHashRewriter.Rewrite(compilation);
 
         if (
-            target != MyApiTarget.Mod
-            || !compilation.GetDiagnostics().Any(d => d.Severity == DiagnosticSeverity.Error)
+            target == MyApiTarget.Mod
+            && compilation.GetDiagnostics().Any(d => d.Severity == DiagnosticSeverity.Error)
         )
-            return compilation;
+            compilation = RewriteConflictingExtensions(compilation);
 
+        // A cast's operand type can be unknown until ambiguous names like Vector3 are resolved.
+        return RewriteTrees(compilation, model => new NarrowingCastRewriter(model));
+    }
+
+    private static CSharpCompilation RewriteConflictingExtensions(CSharpCompilation compilation)
+    {
         Dictionary<IMethodSymbol, List<IMethodSymbol>> conflicts = [];
 
         foreach (var tree in compilation.SyntaxTrees)
