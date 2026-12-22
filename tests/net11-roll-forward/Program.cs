@@ -126,6 +126,11 @@ static void CheckNarrowing()
                 foreach (byte b in new[] { x })
                     if (b != 255) return false;
 
+                double y = x;
+                var pair = (System.ValueTuple<byte, short>)
+                    new System.ValueTuple<double, double>(y++, y++ + 65578);
+                if (pair.Item1 != 255 || pair.Item2 != 42 || y != 1) return false;
+
                 try
                 {
                     checked { foreach (byte b in new[] { x }) return false; }

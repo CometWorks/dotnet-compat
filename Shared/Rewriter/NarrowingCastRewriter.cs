@@ -27,7 +27,12 @@ internal sealed class NarrowingCastRewriter(SemanticModel model) : CSharpSyntaxR
         )
             return cast;
 
-        var intermediate = Intermediate(op.Operand.Type, op.Type);
+        var intermediate =
+            op.Operand.Type is INamedTypeSymbol { IsTupleType: true } from
+            && op.Type is INamedTypeSymbol { IsTupleType: true } to
+            && !IsChecked(node)
+                ? TupleIntermediate(from, to)
+                : Intermediate(op.Operand.Type, op.Type);
         return intermediate == null
             ? cast
             : cast.WithExpression(SyntaxFactory.CastExpression(intermediate, cast.Expression));
@@ -78,6 +83,28 @@ internal sealed class NarrowingCastRewriter(SemanticModel model) : CSharpSyntaxR
         var storage = (type as INamedTypeSymbol)?.EnumUnderlyingType ?? type;
         return IsSmallInteger(storage)
             ? SyntaxFactory.ParseTypeName(IsNullable(source) ? "int?" : "int")
+            : null;
+    }
+
+    // Cast the tuple as a whole so Roslyn evaluates the source once, in order.
+    // SE1 uses C# 6, which requires the explicit ValueTuple spelling.
+    private static TypeSyntax TupleIntermediate(INamedTypeSymbol from, INamedTypeSymbol to)
+    {
+        var source = (from.TupleUnderlyingType ?? from).TypeArguments;
+        var target = (to.TupleUnderlyingType ?? to).TypeArguments;
+        var types = new string[source.Length];
+        var changed = false;
+        for (var i = 0; i < types.Length; i++)
+        {
+            var intermediate = Intermediate(source[i], target[i]);
+            changed |= intermediate != null;
+            types[i] =
+                intermediate?.ToString()
+                ?? source[i].ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+        }
+
+        return changed
+            ? SyntaxFactory.ParseTypeName($"global::System.ValueTuple<{string.Join(", ", types)}>")
             : null;
     }
 
