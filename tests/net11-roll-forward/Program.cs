@@ -7,10 +7,14 @@ using System.Reflection.Emit;
 using System.Runtime.CompilerServices;
 using System.Runtime.Loader;
 using ClientPlugin.Patches.Miscellaneous;
+using ClientPlugin.Rewriter;
 using HarmonyLib;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Sandbox.Game.Components;
 using Sandbox.Game.SessionComponents;
 using Shared.Patches.Miscellaneous;
+using VRage.Scripting;
 
 if (args.Length != 1)
     throw new ArgumentException("Usage: Net11RollForwardTests <Bin64>");
@@ -29,6 +33,7 @@ Console.WriteLine("PASS .NET roll-forward compatibility");
 [MethodImpl(MethodImplOptions.NoInlining)]
 static void Run()
 {
+    CheckNarrowing();
     var harmony = new Harmony("DotNetCompat.Net11Tests");
     var invocationList = AccessTools.Method(typeof(System.DelegateExtensions), "GetInvocationList");
     var loadBrush = AccessTools.Method(
@@ -109,6 +114,41 @@ static void Run()
             alpha(distance) == unchecked((byte)(int)((15.0 - distance) * 12.75)),
             $"terminal label alpha at {distance}m"
         );
+}
+
+static void CheckNarrowing()
+{
+    const string source = """
+        public static class Probe
+        {
+            public static bool Run(double x)
+            {
+                foreach (byte b in new[] { x })
+                    if (b != 255) return false;
+
+                try
+                {
+                    checked { foreach (byte b in new[] { x }) return false; }
+                }
+                catch (System.OverflowException) { return (byte)x == 255; }
+                return false;
+            }
+        }
+        """;
+    var compilation = CSharpCompilation.Create(
+        "Probe",
+        [CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(LanguageVersion.CSharp6))],
+        [MetadataReference.CreateFromFile(typeof(object).Assembly.Location)],
+        new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)
+    );
+    foreach (var target in new[] { MyApiTarget.Mod, MyApiTarget.Ingame })
+    {
+        using var stream = new MemoryStream();
+        var result = CompilationRewriter.Rewrite(compilation, target).Emit(stream);
+        Check(result.Success, string.Join("\n", result.Diagnostics));
+        var probe = Assembly.Load(stream.ToArray()).GetType("Probe").GetMethod("Run");
+        Check((bool)probe.Invoke(null, [-1d]), $"{target} floating-point narrowing");
+    }
 }
 
 static void Check(bool success, string message)

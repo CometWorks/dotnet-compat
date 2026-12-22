@@ -16,6 +16,10 @@
     <Reference Include="$(Bin64)/VRage.Game.dll" Private="false" />
     <Reference Include="$(Bin64)/VRage.Library.dll" Private="false" />
     <Reference Include="$(Bin64)/VRage.Math.dll" Private="false" />
+    <Reference Include="$(Bin64)/VRage.Scripting.dll" Private="false" />
+    <Reference Include="$(Bin64)/Microsoft.CodeAnalysis.dll" Private="false" />
+    <Reference Include="$(Bin64)/Microsoft.CodeAnalysis.CSharp.dll" Private="false" />
+    <Compile Include="../../Shared/Rewriter/*.cs" />
     <Compile Include="../../Shared/Patches/Miscellaneous/DelegateExtensionsPatch.cs" />
     <Compile Include="../../ClientPlugin/Patches/Miscellaneous/MySessionComponentVoxelHandPatch.cs" />
     <Compile Include="../../ClientPlugin/Patches/Miscellaneous/MyDebugRenderComponentTerminalPatch.cs" />

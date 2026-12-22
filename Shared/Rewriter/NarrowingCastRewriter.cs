@@ -24,19 +24,61 @@ internal sealed class NarrowingCastRewriter(SemanticModel model) : CSharpSyntaxR
             model.GetOperation(node) is not IConversionOperation { IsChecked: false } op
             || !op.Conversion.Exists
             || op.Conversion.IsUserDefined
-            || Unwrap(op.Operand.Type)?.SpecialType is not (System_Single or System_Double)
         )
             return cast;
 
-        var target = Unwrap(op.Type);
-        var storage = (target as INamedTypeSymbol)?.EnumUnderlyingType ?? target;
-        if (!IsSmallInteger(storage))
-            return cast;
+        var intermediate = Intermediate(op.Operand.Type, op.Type);
+        return intermediate == null
+            ? cast
+            : cast.WithExpression(SyntaxFactory.CastExpression(intermediate, cast.Expression));
+    }
 
-        var intermediate = SyntaxFactory.ParseTypeName(
-            IsNullable(op.Operand.Type) ? "int?" : "int"
+    public override SyntaxNode VisitForEachStatement(ForEachStatementSyntax node)
+    {
+        var loop = (ForEachStatementSyntax)base.VisitForEachStatement(node);
+        if (node.Type.IsVar)
+            return loop;
+
+        var info = model.GetForEachStatementInfo(node);
+        var intermediate = Intermediate(info.ElementType, model.GetTypeInfo(node.Type).Type);
+        if (intermediate == null || IsChecked(node))
+            return loop;
+
+        // Let foreach perform the conversion to int, then narrow once per iteration.
+        var item = SyntaxFactory.Identifier("__dotNetCompat" + node.SpanStart);
+        var value = SyntaxFactory.CastExpression(loop.Type, SyntaxFactory.IdentifierName(item));
+        var local = SyntaxFactory.LocalDeclarationStatement(
+            SyntaxFactory
+                .VariableDeclaration(loop.Type)
+                .AddVariables(
+                    SyntaxFactory
+                        .VariableDeclarator(loop.Identifier)
+                        .WithInitializer(SyntaxFactory.EqualsValueClause(value))
+                )
         );
-        return cast.WithExpression(SyntaxFactory.CastExpression(intermediate, cast.Expression));
+        return loop.WithType(intermediate.WithTriviaFrom(loop.Type))
+            .WithIdentifier(item.WithTriviaFrom(loop.Identifier))
+            .WithStatement(SyntaxFactory.Block(local, loop.Statement));
+    }
+
+    private bool IsChecked(SyntaxNode node) =>
+        node.Ancestors()
+            .FirstOrDefault(n => n is CheckedStatementSyntax or CheckedExpressionSyntax)
+            ?.Kind()
+            is { } kind
+            ? kind is SyntaxKind.CheckedStatement or SyntaxKind.CheckedExpression
+            : model.Compilation.Options.CheckOverflow;
+
+    private static TypeSyntax Intermediate(ITypeSymbol source, ITypeSymbol target)
+    {
+        if (Unwrap(source)?.SpecialType is not (System_Single or System_Double))
+            return null;
+
+        var type = Unwrap(target);
+        var storage = (type as INamedTypeSymbol)?.EnumUnderlyingType ?? type;
+        return IsSmallInteger(storage)
+            ? SyntaxFactory.ParseTypeName(IsNullable(source) ? "int?" : "int")
+            : null;
     }
 
     private static bool IsSmallInteger(ITypeSymbol type) =>
