@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -22,11 +23,17 @@ internal static class CompilationRewriter
         compilation = StringHashRewriter.Rewrite(compilation);
 
         if (
-            target != MyApiTarget.Mod
-            || !compilation.GetDiagnostics().Any(d => d.Severity == DiagnosticSeverity.Error)
+            target == MyApiTarget.Mod
+            && compilation.GetDiagnostics().Any(d => d.Severity == DiagnosticSeverity.Error)
         )
-            return compilation;
+            compilation = RewriteConflictingExtensions(compilation);
 
+        // A cast's operand type can be unknown until ambiguous names like Vector3 are resolved.
+        return RewriteTrees(compilation, model => new NarrowingCastRewriter(model));
+    }
+
+    private static CSharpCompilation RewriteConflictingExtensions(CSharpCompilation compilation)
+    {
         Dictionary<IMethodSymbol, List<IMethodSymbol>> conflicts = [];
 
         foreach (var tree in compilation.SyntaxTrees)
@@ -35,12 +42,23 @@ internal static class CompilationRewriter
             new ConflictingExtensionCollector(model, conflicts).Visit(tree.GetRoot());
         }
 
+        return RewriteTrees(
+            compilation,
+            model => new ConflictingExtensionRewriter(model, conflicts)
+        );
+    }
+
+    private static CSharpCompilation RewriteTrees(
+        CSharpCompilation compilation,
+        Func<SemanticModel, CSharpSyntaxRewriter> createRewriter
+    )
+    {
         var replacements = new List<(SyntaxTree OldTree, SyntaxTree NewTree)>();
         foreach (var tree in compilation.SyntaxTrees)
         {
             var root = tree.GetRoot();
             var model = compilation.GetSemanticModel(tree);
-            var rewrittenRoot = new ConflictingExtensionRewriter(model, conflicts).Visit(root);
+            var rewrittenRoot = createRewriter(model).Visit(root);
             if (ReferenceEquals(root, rewrittenRoot))
                 continue;
 

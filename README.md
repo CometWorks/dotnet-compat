@@ -29,6 +29,16 @@ UI / audio / render-only patches are skipped on the server.
 - **Client**: run the `Interim.exe` binary of Pulsar.
 - **Server**: run the `Interim.exe` binary of Magnetar.
 
+### Experimental .NET 11 roll-forward
+
+Both plugins still target `net10.0`. The delegate and numeric conversion fixes apply on
+both .NET 10 and .NET 11. To select .NET 11 with both runtimes installed, set
+`DOTNET_ROLL_FORWARD=LatestMajor` before launching if .NET 11 is the newest installed runtime.
+
+The loader must supply a Harmony build that supports CoreCLR 11. Harmony 2.4.2 rejects
+that runtime before the game starts. Harmony 3.0.0-rc.11 has been used for compatibility
+testing. This requirement also applies to the Harmony patches in the loader and other plugins.
+
 ## Development
 
 Local build paths (`Bin64`, `DS64`, `Pulsar`, `Magnetar`) are empty in `Directory.Build.props`.
@@ -68,6 +78,17 @@ did after 1.211 (DIS-0171). Run it after every game update, on a built plugin:
 ```
 dotnet run -c Release --project tests/whitelist-parity -- <Bin64> ClientPlugin/bin/Release/net10.0/DotNetCompat.dll
 dotnet run -c Release --project tests/whitelist-parity -- <DS64> ServerPlugin/bin/Release/net10.0/DotNetCompat.dll
+```
+
+`tests/net11-roll-forward` checks delegate invocation list enumeration, voxel-hand material
+restoration and terminal debug labels against the installed game's methods on both runtimes.
+Set `Bin64` to the game binary directory. If both runtimes are installed
+and no higher runtime is available:
+
+```sh
+DOTNET_ROLL_FORWARD=Major dotnet run -c Release --project tests/net11-roll-forward -p:Bin64="$Bin64" -- "$Bin64"
+dotnet build -c Release tests/net11-roll-forward -p:Bin64="$Bin64" -p:HarmonyVersion=3.0.0-rc.11
+DOTNET_ROLL_FORWARD=LatestMajor dotnet tests/net11-roll-forward/bin/Release/net10.0/Net11RollForwardTests.dll "$Bin64"
 ```
 
 ## Credits
